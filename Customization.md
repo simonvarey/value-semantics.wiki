@@ -11,7 +11,7 @@ It is, however, possible to customize these results for user-defined classes usi
 ```ts 
 @customize.clone(
   semantics?: CloneSemantics = 'deep',
-  options?: CustomizeCloneOptions = {}
+  options?: CustomizeCloneOptions | IterateCloneOptions = {}
 )
 ```
 
@@ -20,16 +20,19 @@ The `@customize.clone` class decorator can be used to customize the `clone` impl
 #### `semantics` Parameter
 
 ```ts
-type CloneSemantics = 'deep' | 'returnOriginal' | 'errorOnClone';
+type CloneSemantics = 'deep' | 'iterate' | 'returnOriginal' | 'errorOnClone';
 ```
 
 The `semantics` parameter can be used to customize the semantics of the class' `clone` implementation. There are 3 kinds of semantics that a `clone` implementation can have:
 
 - `'deep'`: This is the default semantics, where `clone` returns a deep clone of the class instance.
+- `'iterate'`: With this semantics, `clone` generates a new instance by iterating through the original and adding each result using the `addMethod` method specified in `options`. Note that if either `Symbol.iterator` or the specified `addMethod` method are not defined on the class, then a  `ValueSemanticsError` will be thrown at class definition.
 - `'returnOriginal'`: With this semantics, `clone` will return the original class instance without any cloning being performed.
 - `'errorOnClone'`: With this semantics, `clone` will throw a `ValueSemanticsError` at runtime when applied to a instance of this class.
 
 #### `options` Parameter
+
+##### `'deep'` Semantics
 
 ```ts
 type CustomizeCloneOptions = {
@@ -38,9 +41,9 @@ type CustomizeCloneOptions = {
 }
 ```
 
-If a class' `clone` implementation has `'deep'` semantics, then it can be further customized using the `options` parameter. The `options` parameter cannot be passed for classes with `'returnOriginal'` or `'errorOnClone'` semantics, as those semantics have no additional customization options. There are two properties which can be specified using the `options` parameter:
+If a class' `clone` implementation has `'deep'` semantics, then it can be further customized using the `options` parameter. There are two properties which can be specified using the `options` parameter:
 
-##### `runConstructor` Property
+###### `runConstructor` Property
 
 By default, and when this property is `false`, clones of a class instance are created by `Object.create()`, before the instance's properties are copied over. When this property is `true`, clones of a class instance are created by the class' constructor. Arguments for the constructor call can be specified using the `@clone.constructorParam` decorator described below, otherwise the constructor will run without any arguments. 
 
@@ -62,11 +65,34 @@ const clonedGraph = clone(originalGraph);
   // calls Graph.prototype.constructor()
 ```
 
-##### `propDefault` Property
+###### `propDefault` Property
 
 By default, and when this property is `'include'`, every (own, enumerable) property of an instance of the class will be copied over to its clones, unless otherwise specified using the `@clone.exclude` (or `@value.exclude`) decorator described below. 
 
 In contrast, when this property is `'exclude'`, no properties of an instance of the class will be copied over to its clones, unless otherwise specified using the `@clone.include` (or `@value.include`) decorator described below.
+
+##### `'iterate'` Semantics
+
+```ts
+type IterateCloneOptions = {
+  addMethod: string | symbol,
+  runConstructor?: boolean = false
+}
+```
+
+If a class' `clone` implementation has `'iterate'` semantics, then it *must* be further customized using the `options` parameter. There are two properties which can be specified using the `options` parameter:
+
+###### `addMethod` Property
+
+This property specifies the property key of the a class method to be used add members to the cloned instance. The idea is that, after iterating through the original instance and adding each result to the cloned instance using the method specified by this property, the cloned instance will value-equal the original. If the specified key is undefined on the class, then a `ValueSemanticsError` will be thrown at class definition. To work properly, this method should have the signature `(member: M): void`, where `M` is the type of the members of the class. This property is *mandatory*. 
+
+###### `runConstructor` Property
+
+This property has the same meaning and defaults as the `runConstructor` property for `'deep'` semantics.
+
+##### Other Semantics
+
+The `options` parameter cannot be passed for classes with `'returnOriginal'` or `'errorOnClone'` semantics, as those semantics have no additional customization options.
 
 ### `@clone.constructorParam` Class Field Decorator
 
@@ -147,13 +173,14 @@ The `@customize.equals` class decorator can be used to customize the `equals` im
 #### `semantics` Parameter
 
 ```ts
-type EqualsSemantics = 'value' | 'ref';
+type EqualsSemantics = 'value' | 'ref' | 'iterate';
 ```
 
 The `semantics` parameter can be used to customize the semantics of the class' `equals` implementation. There are 2 kinds of semantics that an `equals` implementation can have:
 
 - `'value'`: This is the default semantics, where `equal` compares two instances of the class as equal if and only if they are value-equals (roughly, when they have the same property values).
 - `'ref'`: With this semantics, `equal` compares two instances of the class as equal if and only if they  refer to the same instance. In other words, on this semantics `equals` is the same as `===`.
+- `'iterate'`: With this semantics, `equal` iterates through the two instances being compared, and compares the instances as equal if they have the same number of members, and each pair of members is value-equal. Note that if either `Symbol.iterator` is not defined on the class, then a  `ValueSemanticsError` will be thrown at class definition.
 
 #### `options` Parameter
 
@@ -163,7 +190,7 @@ type CustomizeEqualsOptions = {
 }
 ```
 
-If a class' `clone` implementation has `'value'` semantics, then it can be further customized using the `options` parameter. The `options` parameter cannot be passed for classes with `'ref'` semantics, as it has no additional customization options. There is one property which can be specified using the `options` parameter:
+If a class' `clone` implementation has `'value'` semantics, then it can be further customized using the `options` parameter. The `options` parameter cannot be passed for classes with `'ref'` or `'iterate'` semantics, as it has no additional customization options. There is one property which can be specified using the `options` parameter:
 
 ##### `propDefault` Property
 
@@ -222,11 +249,11 @@ Note that the `cloneSemantics` and `equalsSemantics` can be provided in either o
 
 ##### `cloneSemantics` Parameter
 
-The `cloneSemantics` parameter can be used to customize the semantics of the class' `clone` implementation. The values that this parameter can take, and their meanings, are the same as for the `semantics` parameter of the `@customize.clone` decorator.
+The `cloneSemantics` parameter can be used to customize the semantics of the class' `clone` implementation. The values that this parameter can take, and their meanings, are the same as for the `semantics` parameter of the `@customize.clone` decorator. NOTE: `'iterate'` cannot currently be specified via this parameter.
 
 ##### `equalsSemantics` Parameter
 
-The `equalsSemantics` parameter can be used to customize the semantics of the class' `equals` implementation. The values that this parameter can take, and their meanings, are the same as for the `semantics` parameter of the `@customize.equals` decorator.
+The `equalsSemantics` parameter can be used to customize the semantics of the class' `equals` implementation. The values that this parameter can take, and their meanings, are the same as for the `semantics` parameter of the `@customize.equals` decorator. OTE: `'iterate'` cannot currently be specified via this parameter.
 
 #### `options` Parameters
 
