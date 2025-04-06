@@ -65,6 +65,10 @@ const clonedGraph = clone(originalGraph);
   // calls Graph.prototype.constructor()
 ```
 
+> TIP: Note that a 'simple' clone of an instance, i.e. one that just copies over all of the instance's properties without running the constructor, will maintain all of the class' invariants, as the clone's properties are identical to the original's, and the original already maintained those invariants. Thus, constructors that just run validation tests on constructor arguments do not need to be run for clones.
+
+> See the note under `@clone.constructorParam` for more about using constructors to clone instances.
+
 ###### `propDefault` Property
 
 By default, and when this property is `'include'`, every (own, enumerable) property of an instance of the class will be copied over to its clones, unless otherwise specified using the `@clone.exclude` (or `@value.exclude`) decorator described below. 
@@ -124,7 +128,16 @@ const clonedPerson = clone(originalPerson);
   // calls Person.prototype.constructor(178, 36)
 ```
 
+> DISCUSSION: With `runConstructor`, there are three kinds of class whose instances can be cloned:
+> 1. Classes whose instances don't need their constructor to be run to be created.
+> 2. Classes whose constructors don't require any arguments.
+> 3. Classes whose constructors require arguments, _but the arguments needed to construct the clone of an instance are all properties of that instance_.
+> `@clone.constructorParam` is needed for the 3rd kind of class. What sort of properties are these? Well, they may be properties that never change throughout the lifetime of an instance. Or they might be properties that change, but change in such a way that they match the arguments you would use to create a brand-new instance of the class which behaves identically to the original instance.
+> Basically, the question is whether an instance holds the state necessary to use its constructor to recreate that instance _in the form of properties on that instance which match the parameters of the constructor_. If so, then the class can be made clonable by decorating those properties with `@clone.constructorParam`. If the instance does hold that state, but not in that form, then such properties could be added to the class to make it clonable. If that state is not held by the instance at all, then the class is not clonable.
+
 On a class which also has `propDefault: include`, labelling a class field with `@clone.constructorParam` will cause that field to be excluded from the clone implementation by default, unless the field is also labelled with `@clone.include` (or `@value.include`).
+
+> DESIGN NOTE: The reason that `@clone.constructorParam` fields are excluded from cloning by default is that it is expected that such fields are already set in the constructor, and therefore also cloning them would be redundant. 
 
 ### `@clone.exclude`/`@clone.include` Class Field Decorators
 
