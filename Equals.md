@@ -117,8 +117,8 @@ Under the default implementation, two ordinary objects are value-equal if and on
 1. `x` and `y` have the same prototype (and therefore `y` is also an ordinary object), AND
 2. The number of public, own properties of `x` is equal to the number of public, own properties of `y`, AND
 3. For every public, own property key `k` on `x`,
-  - `k` is an public, own property key of `y`, AND
-  - `equals(x[k], y[k])` is `true`
+   - `k` is an public, own property key of `y`, AND
+   - `equals(x[k], y[k])` is `true`
 
 > DESIGN NOTE: The limitation to own properties is trivial, because two objects are only value-equal if they have the same prototype, and if they have the same prototype then all their inherited properties are the same anyway.
 
@@ -225,8 +225,8 @@ More specifically, if `x` is a wrapper subobject, and `x` does not have a custom
 1. `x` and `y` have the same prototype (and therefore `y` is also a wrapper subobject), AND
 2. The number of public, own properties of `x` is equal to the number of public, own properties of `y`, AND
 3. For every public, own property key `k` on `x`,
-  - `k` is an public, own property key of `y`, AND
-  - `equals(x[k], y[k])` is `true`, 
+   - `k` is an public, own property key of `y`, AND
+   - `equals(x[k], y[k])` is `true`, 
 4. AND IF `x.valueOf` is a function (and therefore `y.valueOf` is a function)<sup>[4](#note-4)</sup>	 THEN `equals(x.valueOf(), y.valueOf())` is `true`.
 
 `valueOf` serves as the way in which wrapped primitives of wrapper subobjects are accessed. This method could be overridden if you wanted to compare a different value as the wrapper subobject's wrapped primitive (although the wrapper subobject's actual wrapped primitive would then be inaccessible). If the override of `valueOf` is not a function then it is ignored.
@@ -275,11 +275,11 @@ If `x` is an instance of `Map` (and does not have a customized `equals` implemen
 1. `x` and `y` have the same prototype, AND
 2. `x.size` equals `y.size`, AND
 3. For every key `xk` of `x`, there is some key `yk` of `y` such that 
-  - `equals(xk, yk)` is true, AND
-  - `equals(x[xk], y[yk])` is true
+   - `equals(xk, yk)` is true, AND
+   - `equals(x[xk], y[yk])` is true
 4. For every key `yk` of `y`, there is some key `xk` of `x` such that 
-  - `equals(xk, yk)` is true, AND
-  - `equals(x[xk], y[yk])` is true
+   - `equals(xk, yk)` is true, AND
+   - `equals(x[xk], y[yk])` is true
 
 > DESIGN NOTE: Condition 4 may seem redundant, but consider the fact that a `Map` may have two (or more) keys that are value-equals with value-equals values. A single `yk` may then satisfy Condition 3 for multiple value-equals keys and values of `x`, which would then possibly allow for other keys of `y` to be value-unequal to every key of `x`. For the value-equality of two maps, we want a one-to-one relation between value-equal key/value pairs of the two maps to exist, so Condition 4 is needed.
 
