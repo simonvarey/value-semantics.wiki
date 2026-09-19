@@ -1,4 +1,4 @@
-# Algorithms for the `equals` Function for Primitive, Builtin and User-defined Types
+# 1. Algorithms for the `equals` Function for Primitive, Builtin and User-defined Types
 
 ## Introduction
 
