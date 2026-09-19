@@ -117,8 +117,8 @@ Under the default implementation, two ordinary objects are value-equal if and on
 1. `x` and `y` have the same prototype (and therefore `y` is also an ordinary object), AND
 2. The number of public, own properties of `x` is equal to the number of public, own properties of `y`, AND
 3. For every public, own property key `k` on `x`,
-  - `k` is an public, own property key of `y`, AND
-  - `equals(x[k], y[k])` is `true`
+   - `k` is an public, own property key of `y`, AND
+   - `equals(x[k], y[k])` is `true`
 
 > DESIGN NOTE: The limitation to own properties is trivial, because two objects are only value-equal if they have the same prototype, and if they have the same prototype then all their inherited properties are the same anyway.
 
@@ -139,16 +139,11 @@ Objects with circular references can be compared for value-equality. Consider th
 
 ## Implementation for Functions
 
-If `x` is an instance of `Function` (and does not have a customized `equals` implementation),[^1] 
-then `equals(x, y)` is true if and only if:
+If `x` is an instance of `Function` (and does not have a customized `equals` implementation),<sup>[1](#note-1)</sup>	then `equals(x, y)` is true if and only if:
 1. `x === y` is true.
 In other words, two functions will be considered value-equals if and only if they are reference-equals.
 
-[^1] As discussed [here](https://github.com/simonvarey/value-semantics/wiki/Customization), customized `Function` subclasses have basically the same `equals` semantics as non-customized subclasses.
-
-> DESIGN NOTE: Let us call two functions which always return the same value and have the same side-effects given the same arguments *extensionally-equivalent*. Ideally, two functions would be considered value-equal if and only if they were extensionally-equivalent. However, determining whether two functions are extensionally-equivalent in general is considered computational infeasible to say the least.[^2] In principle, the source code of functions could be analyzed to determine whether functions are extensionally-equivalent in at least some cases, but this would be both computationally costly and out-of-scope of this project. As there is no practical way of comparing the 'value' of functions, comparing them be reference is the best we can do.
-
-[^2] e.g. "comparing the equality of functions is generally considered computationally intractable ... The kind of equality we are referring to here is "value equality," and opposed to the "pointer equality" found, for example, with Java's ==." [A Gentle Introduction to Haskell](https://www.haskell.org/tutorial/classes.html). I believe the problem of determining whether two functions are extensionally-equivalent can be reduced to the halting problem, by Rice's theorem, but even if the problem is solvable in general it is clearly more computationally expensive than would be expected for an equality-comparison function.
+> DESIGN NOTE: Let us call two functions which always return the same value and have the same side-effects given the same arguments *extensionally-equivalent*. Ideally, two functions would be considered value-equal if and only if they were extensionally-equivalent. However, determining whether two functions are extensionally-equivalent in general is considered computational infeasible to say the least.<sup>[2](#note-2)</sup> In principle, the source code of functions could be analyzed to determine whether functions are extensionally-equivalent in at least some cases, but this would be both computationally costly and out-of-scope of this project. As there is no practical way of comparing the 'value' of functions, comparing them be reference is the best we can do.
 
 ## Implementations for Wrapper Classes
 
@@ -168,9 +163,7 @@ A wrapper object is a direct instance of a wrapper class. More specifically, a w
   - `Object(x)`, where `x` is a string
 - `BigInt` wrapper objects: `Object(x)`, where `x` is a BigInt
 - `Symbol` wrapper objects: `Object(x)`, where `x` is a symbol
-Note that there are no `undefined` or `null` wrapper objects.[^3] Each type of wrapper object wraps a primitive value of the relevant type.
-
-[^3] So-called null prototype objects, i.e. `Object.create(null)`, `{ __proto__: null }`, instances of `class C extends null`, and other objects with these objects in their prototype chain, are not primitive wrappers (and therefore not wrapper objects), as `x instanceof null` is not true (or even well-formed) for these objects.
+Note that there are no `undefined` or `null` wrapper objects.<sup>[3](#note-3)</sup>	 Each type of wrapper object wraps a primitive value of the relevant type.
 
 Objects with a wrapper object in their prototype chain, i.e. instances of wrapper subclasses, have a different `equals` implementation than wrapper objects, for reasons I will explain below. I will call these objects **wrapper subobjects**. Together, wrapper objects and wrapper subobjects make up all the primitive wrappers.
 
@@ -232,17 +225,13 @@ More specifically, if `x` is a wrapper subobject, and `x` does not have a custom
 1. `x` and `y` have the same prototype (and therefore `y` is also a wrapper subobject), AND
 2. The number of public, own properties of `x` is equal to the number of public, own properties of `y`, AND
 3. For every public, own property key `k` on `x`,
-  - `k` is an public, own property key of `y`, AND
-  - `equals(x[k], y[k])` is `true`, 
-4. AND IF `x.valueOf` is a function (and therefore `y.valueOf` is a function)[^4] THEN `equals(x.valueOf(), y.valueOf())` is `true`.
-
-[^4] Note that, if `valueOf` is an own property of `x` then it must also be a value-equal own property of `y` and therefore also a function on `y`, and if it is an inherited property of `x` then it is on the prototype shared by `x` and `y`, and therefore also a function on `y`.
+   - `k` is an public, own property key of `y`, AND
+   - `equals(x[k], y[k])` is `true`, 
+4. AND IF `x.valueOf` is a function (and therefore `y.valueOf` is a function)<sup>[4](#note-4)</sup>	 THEN `equals(x.valueOf(), y.valueOf())` is `true`.
 
 `valueOf` serves as the way in which wrapped primitives of wrapper subobjects are accessed. This method could be overridden if you wanted to compare a different value as the wrapper subobject's wrapped primitive (although the wrapper subobject's actual wrapped primitive would then be inaccessible). If the override of `valueOf` is not a function then it is ignored.
 
-Unlike wrapper objects, wrapper subobjects do not compare equal with either their wrapped primitive, nor wrapper objects which wrap the same primitive value. This is because neither the `equals` implementation of primitives nor the `equals` implementation of wrapper objects considers any properties that a wrapped subobject may have in addition to the primitive they wrap. As such, if wrapper subobjects compared equal with either their wrapped primitive or a wrapper object which wrapped the same primitive value, this could lead to violations of symmetry.[^5]
-
-[^5] For example, consider `wrap = Object(true)` and `subwrap = Object.create(Object(true), { field: { value: 0 } })`. `equals(subwrap, wrap)` is false, as `wrap` does not have a `field` property. However, if wrapper subobjects could compare as value-equal to object wrappers, then `equals(wrap, subwrap)` would be true, as `wrap` and `subwrap` wrap the same primitive value (`true`) and the `equals` implementation for object wrappers does not consider other properties. The same is true for wrapper subobjects and primitive values.
+Unlike wrapper objects, wrapper subobjects do not compare equal with either their wrapped primitive, nor wrapper objects which wrap the same primitive value. This is because neither the `equals` implementation of primitives nor the `equals` implementation of wrapper objects considers any properties that a wrapped subobject may have in addition to the primitive they wrap. As such, if wrapper subobjects compared equal with either their wrapped primitive or a wrapper object which wrapped the same primitive value, this could lead to violations of symmetry.<sup>[5](#note-5)</sup>	
 
 > DESIGN NOTE: It would be possible for wrapper subobjects to be value-equal to primitive values and wrapper objects if the `equals` implementation for primitive values and wrapper objects considered the existence of other properties on the value being compared to. I did not persue this option for the following reasons
 > 1. It would only apply to wrapper subobjects which have no additional properties, and it's not clear why anyone would use such a subobject instead of just a wrapper object.
@@ -261,9 +250,7 @@ The general form of `equals` implementations for built-in classes `C`, and its s
 
 Every subclass of a built-in class, unless it has a customized `equals` implementation, will then inherit the built-in class' `equals` implementation. For the most part, I believe this is desirable behavior: if you subclass (e.g) `Set`, then you probably want instances of this subclass to be compared as value-equal only if they have all the same members. If a different `equals` implementation is desired for a built-in subclass then it can be customized.
 
-Note, however, that two instances of a built-in class `C` will only compare value-equal if they have the exact same prototype. Thus, instances of a built-in class will not compare value-equal to instances of one of its subclasses, and instances of different subclasses of the same built-in class will not compare value-equal to each other. The reason for this is to avoid violations of symmetry.[^6]
-
-[^6] For example, consider the class `@customize.equals('ref') class C extends Set` and the objects `bi = new Set()` and `sub = new C()`. `equals(sub, bi)` is false, as `sub` uses reference semantics for its `equals` implementation and `sub` and `bi` are different objects. However, if instances of built-in subclasses could compare value-equals to built-in objects, then `equals(bi, sub)` would be true, as `sub` and `bi` are both instances of `Sub` and both have the same members (i.e. none).
+Note, however, that two instances of a built-in class `C` will only compare value-equal if they have the exact same prototype. Thus, instances of a built-in class will not compare value-equal to instances of one of its subclasses, and instances of different subclasses of the same built-in class will not compare value-equal to each other. The reason for this is to avoid violations of symmetry.<sup>[6](#note-6)</sup>	
 
 ### `Array` Implementation
 
@@ -288,11 +275,11 @@ If `x` is an instance of `Map` (and does not have a customized `equals` implemen
 1. `x` and `y` have the same prototype, AND
 2. `x.size` equals `y.size`, AND
 3. For every key `xk` of `x`, there is some key `yk` of `y` such that 
-  - `equals(xk, yk)` is true, AND
-  - `equals(x[xk], y[yk])` is true
+   - `equals(xk, yk)` is true, AND
+   - `equals(x[xk], y[yk])` is true
 4. For every key `yk` of `y`, there is some key `xk` of `x` such that 
-  - `equals(xk, yk)` is true, AND
-  - `equals(x[xk], y[yk])` is true
+   - `equals(xk, yk)` is true, AND
+   - `equals(x[xk], y[yk])` is true
 
 > DESIGN NOTE: Condition 4 may seem redundant, but consider the fact that a `Map` may have two (or more) keys that are value-equals with value-equals values. A single `yk` may then satisfy Condition 3 for multiple value-equals keys and values of `x`, which would then possibly allow for other keys of `y` to be value-unequal to every key of `x`. For the value-equality of two maps, we want a one-to-one relation between value-equal key/value pairs of the two maps to exist, so Condition 4 is needed.
 
@@ -388,3 +375,17 @@ In other words, two promises will be considered value-equals if and only if they
 ## Customization
 
 The `equals` implementations for classes, including subclasses of built-in classes and wrapper subclasses of `Boolean`, `Number`, and `String`, can be customized using the `@customize` decorators. For more details, see [here](https://github.com/simonvarey/value-semantics/wiki/Customization).
+
+## Footnotes
+
+<a name="note-1"></a> <sup>1</sup>	As discussed [here](https://github.com/simonvarey/value-semantics/wiki/Customization), customized `Function` subclasses have basically the same `equals` semantics as non-customized subclasses.
+
+<a name="note-2"></a> <sup>2</sup> e.g. "comparing the equality of functions is generally considered computationally intractable ... The kind of equality we are referring to here is "value equality," and opposed to the "pointer equality" found, for example, with Java's ==." ([A Gentle Introduction to Haskell](https://www.haskell.org/tutorial/classes.html)). I believe the problem of determining whether two functions are extensionally-equivalent can be reduced to the halting problem, by Rice's theorem, but even if the problem is solvable in general it is clearly more computationally expensive than would be expected for an equality-comparison function.
+
+<a name="note-3"></a> <sup>3</sup> So-called null prototype objects, i.e. `Object.create(null)`, `{ __proto__: null }`, instances of `class C extends null`, and other objects with these objects in their prototype chain, are not primitive wrappers (and therefore not wrapper objects), as `x instanceof null` is not true (or even well-formed) for these objects.
+
+<a name="note-4"></a> <sup>4</sup> Note that, if `valueOf` is an own property of `x` then it must also be a value-equal own property of `y` and therefore also a function on `y`, and if it is an inherited property of `x` then it is on the prototype shared by `x` and `y`, and therefore also a function on `y`.
+
+<a name="note-5"></a> <sup>5</sup> For example, consider `wrap = Object(true)` and `subwrap = Object.create(Object(true), { field: { value: 0 } })`. `equals(subwrap, wrap)` is false, as `wrap` does not have a `field` property. However, if wrapper subobjects could compare as value-equal to object wrappers, then `equals(wrap, subwrap)` would be true, as `wrap` and `subwrap` wrap the same primitive value (`true`) and the `equals` implementation for object wrappers does not consider other properties. The same is true for wrapper subobjects and primitive values.
+
+<a name="note-6"></a> <sup>6</sup> For example, consider the class `@customize.equals('ref') class C extends Set` and the objects `bi = new Set()` and `sub = new C()`. `equals(sub, bi)` is false, as `sub` uses reference semantics for its `equals` implementation and `sub` and `bi` are different objects. However, if instances of built-in subclasses could compare value-equals to built-in objects, then `equals(bi, sub)` would be true, as `sub` and `bi` are both instances of `Sub` and both have the same members (i.e. none).
